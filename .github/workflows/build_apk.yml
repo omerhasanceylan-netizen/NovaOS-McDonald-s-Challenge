@@ -12,11 +12,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node & Java 21
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      - name: Create Game Assets
+        run: |
+          mkdir -p www
+          python3 - << 'EOF'
+          html = '''<!DOCTYPE html>
+          <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no"><title>NovaOS McDonald's Challenge</title>
+          <style>*{box-sizing:border-box;user-select:none;margin:0;padding:0}body{background:#DA291C;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden}#hud{position:fixed;top:0;width:100%;display:flex;justify-content:space-between;padding:14px 24px;font-size:20px;font-weight:900;background:rgba(0,0,0,.35);z-index:10}#timer-bar{position:fixed;top:56px;left:0;height:8px;background:#FFC72C;width:100%;z-index:10}#stage{text-align:center;width:92%;max-width:520px;z-index:5}#task-title{font-size:28px;font-weight:900;color:#FFC72C;text-shadow:2px 2px 0 #000;margin-bottom:14px}#visual{margin:12px 0;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;min-height:150px}.spot-btn{background:rgba(255,255,255,.15);border-radius:18px;padding:10px;cursor:pointer}#red-circle{width:155px;height:155px;border-radius:50%;background:#DA291C;border:6px solid #FFC72C;box-shadow:0 10px 25px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}#hint{font-size:17px;margin-top:10px;font-weight:600}button{background:#FFC72C;color:#DA291C;border:none;padding:16px 44px;font-size:24px;font-weight:900;border-radius:50px;cursor:pointer;box-shadow:0 6px 0 #9e7608;margin-top:18px}#menu-navos{position:fixed;bottom:-12px;left:0;width:100%;display:flex;justify-content:space-around;pointer-events:none;z-index:3}.gliding-fry{position:fixed;top:-60px;pointer-events:none;animation:glide 4s linear forwards;z-index:2}@keyframes glide{to{transform:translateY(108vh) rotate(360deg)}}@keyframes dance{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-20px) rotate(10deg)}}.show-navo{animation:dance .6s infinite}</style></head>
+          <body><div id="hud"><div>SCORE: <span id="score">0</span></div><div id="lives">❤️❤️❤️</div></div><div id="timer-bar"></div>
+          <div id="stage"><div id="task-title">NovaOS<br>McDonald's Challenge</div><div id="visual"></div><div id="hint">NovaOS 1.6 Potato Fries — Complete all challenges with Navo The Cat!</div><button id="start-btn" onclick="startGame()">PLAY</button><button id="skip-show-btn" style="display:none" onclick="finishShow()">FINISH SHOW (+300)</button></div>
+          <div id="menu-navos"></div>
+          <script>
+          const navo=(s=90,up=false)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100"><polygon points="20,42 15,12 42,28" fill="#222"/><polygon points="80,42 85,12 58,28" fill="#222"/><circle cx="50" cy="56" r="34" fill="#222"/><circle cx="37" cy="${up?44:52}" r="7" fill="#fff"/><circle cx="63" cy="${up?44:52}" r="7" fill="#fff"/><circle cx="37" cy="${up?40:52}" r="3.5" fill="#000"/><circle cx="63" cy="${up?40:52}" r="3.5" fill="#000"/><polygon points="46,58 54,58 50,63" fill="#ff8a80"/><path d="M43 66 Q50 73 57 66" stroke="#fff" stroke-width="3" fill="none"/></svg>`;
+          const box=(s=95)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100"><rect x="26" y="12" width="8" height="44" rx="3" fill="#FFC72C"/><rect x="38" y="8" width="8" height="48" rx="3" fill="#FFD54F"/><rect x="50" y="6" width="8" height="50" rx="3" fill="#FFC72C"/><rect x="62" y="10" width="8" height="46" rx="3" fill="#FFD54F"/><path d="M18 42 L82 42 L74 92 L26 92 Z" fill="#DA291C" stroke="#8a0e06" stroke-width="3"/><path d="M33 82 L33 60 C33 50 48 50 50 68 C52 50 67 50 67 60 L67 82" fill="none" stroke="#FFC72C" stroke-width="6.5" stroke-linecap="round"/></svg>`;
+          const fry=(s=40)=>`<svg width="${s}" height="${s}" viewBox="0 0 60 60"><rect x="23" y="6" width="14" height="48" rx="4" fill="#FFC72C" stroke="#b8860b" stroke-width="2" transform="rotate(15 30 30)"/></svg>`;
+          const bal=(s=95)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100"><ellipse cx="50" cy="42" rx="28" ry="33" fill="#ff1744" stroke="#fff" stroke-width="3"/></svg>`;
+          document.getElementById("menu-navos").innerHTML=navo(88,true)+navo(96,true)+navo(88,true);
+          document.getElementById("visual").innerHTML=navo(105)+box(105);
+          let score=0,lives=3,cur=null,prog=0,tm=null,tl=100,st=null,fr=null,mr=null,ss=0,sy=0,sx=0;
+          const tasks=[{name:"INFLATE THE BALLOON!",hint:"Tap fast to pop it!",ico:()=>navo(90)+bal(95),trg:8,tp:"tap",win:()=>navo(95)+box(105)},{name:"BREAK THE FRY IN TWO!",hint:"Swipe 3 times!",ico:()=>navo(80)+fry(65)+navo(80),trg:3,tp:"swipe",win:()=>navo(80)+fry(40)+fry(40)+navo(80)},{name:"FIND NAVO WITH FRIES!",hint:"Tap Navo with fries!",tp:"spot",win:()=>navo(95)+box(95)},{name:"DON'T MISS THE RED CIRCLE!",hint:"Start Navo's 1+ min French fries show!",tp:"red"}];
+          function startMenu(){document.getElementById("menu-navos").style.display="flex";mr=setInterval(()=>{let d=document.createElement("div");d.className="gliding-fry";d.innerHTML=fry(38);d.style.left=Math.random()*90+"vw";document.body.appendChild(d);setTimeout(()=>d.remove(),4000)},450)}
+          startMenu();
+          function startGame(){clearInterval(mr);document.getElementById("menu-navos").style.display="none";score=0;lives=3;document.body.style.background="#DA291C";document.getElementById("start-btn").style.display="none";hud();next()}
+          function hud(){document.getElementById("score").innerText=score;document.getElementById("lives").innerText="❤️".repeat(Math.max(0,lives))}
+          function startShow(){clearInterval(tm);cur={tp:"show"};ss=65;document.body.style.background="#111";document.getElementById("skip-show-btn").style.display="inline-block";document.getElementById("visual").innerHTML=`<div class="show-navo">${box(90)}${navo(110)}${box(90)}</div>`;document.getElementById("task-title").innerText="NAVO FRENCH FRIES SHOW!";fr=setInterval(()=>{let d=document.createElement("div");d.className="gliding-fry";d.innerHTML=fry(42);d.style.left=Math.random()*95+"vw";document.body.appendChild(d);setTimeout(()=>d.remove(),4000)},180);st=setInterval(()=>{ss--;document.getElementById("hint").innerText="Show Time Left: "+ss+"s";if(ss<=0)finishShow()},1000)}
+          function finishShow(){clearInterval(st);clearInterval(fr);document.getElementById("skip-show-btn").style.display="none";document.body.style.background="#DA291C";score+=300;hud();cur=null;setTimeout(next,700)}
+          function win(){clearInterval(tm);score+=100;hud();document.getElementById("task-title").innerText="AWESOME! +100";document.getElementById("visual").innerHTML=cur.win();cur=null;setTimeout(next,800)}
+          function next(){if(lives<=0){document.getElementById("task-title").innerText="GAME OVER!";document.getElementById("hint").innerText="Final Score: "+score;document.getElementById("start-btn").style.display="inline-block";document.getElementById("start-btn").innerText="PLAY AGAIN";startMenu();return}prog=0;tl=100;let t=tasks[Math.floor(Math.random()*tasks.length)];cur=t;let v=document.getElementById("visual");document.getElementById("task-title").innerText=t.name;if(t.tp==="red"){v.innerHTML=`<div id="red-circle" onclick="startShow()">DON'T MISS!</div>`;document.getElementById("hint").innerText=t.hint}else if(t.tp==="spot"){v.innerHTML="";let w=Math.floor(Math.random()*6);for(let i=0;i<6;i++){let b=document.createElement("div");b.className="spot-btn";b.innerHTML=i===w?navo(52)+box(44):navo(52);b.onclick=()=>{if(cur)i===w?win():tl=0};v.appendChild(b)}document.getElementById("hint").innerText=t.hint}else{v.innerHTML=t.ico();document.getElementById("hint").innerText=t.hint+" (0/"+t.trg+")"}clearInterval(tm);tm=setInterval(()=>{tl-=2;document.getElementById("timer-bar").style.width=tl+"%";if(tl<=0){clearInterval(tm);lives--;hud();document.getElementById("task-title").innerText="TIME'S UP!";cur=null;setTimeout(next,800)}},50)}
+          document.body.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;sy=e.clientY;sx=e.clientX;if(cur&&cur.tp==="tap"){prog++;document.getElementById("hint").innerText=cur.hint+" ("+prog+"/"+cur.trg+")";if(prog>=cur.trg)win()}});
+          document.body.addEventListener("pointerup",e=>{if(cur&&cur.tp==="swipe"&&(Math.abs(e.clientY-sy)>30||Math.abs(e.clientX-sx)>30)){prog++;document.getElementById("hint").innerText=cur.hint+" ("+prog+"/"+cur.trg+")";if(prog>=cur.trg)win()}});
+          </script></body></html>'''
+          open("www/index.html", "w").write(html)
+          EOF
 
       - name: Build Android APK with Capacitor
         run: |
